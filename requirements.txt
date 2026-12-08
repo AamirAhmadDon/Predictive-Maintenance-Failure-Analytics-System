@@ -1,6 +1,7 @@
-pandas
-numpy
-matplotlib
-seaborn
-scikit-learn
-ucimlrepo
+# ETL and EDA dependencies for the current milestone.
+# Machine-learning and PostgreSQL dependencies will be added with those
+# milestones; they are not needed by the current ETL/EDA implementation.
+pandas>=2.0
+numpy>=1.24
+matplotlib>=3.7
+seaborn>=0.12
