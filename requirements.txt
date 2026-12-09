@@ -1,7 +1,8 @@
-# ETL and EDA dependencies for the current milestone.
-# Machine-learning and PostgreSQL dependencies will be added with those
-# milestones; they are not needed by the current ETL/EDA implementation.
+# ETL, EDA, and machine-learning dependencies for the current milestone.
+# PostgreSQL dependencies will be added with the database milestone.
 pandas>=2.0
 numpy>=1.24
+scikit-learn>=1.5
 matplotlib>=3.7
 seaborn>=0.12
+joblib>=1.3
