@@ -1,8 +1,14 @@
-# ETL, EDA, and machine-learning dependencies for the current milestone.
-# PostgreSQL dependencies will be added with the database milestone.
+# Core data analysis and machine-learning dependencies.
 pandas>=2.0
 numpy>=1.24
 scikit-learn>=1.5
 matplotlib>=3.7
 seaborn>=0.12
 joblib>=1.3
+
+# PostgreSQL integration.
+psycopg[binary]>=3.3,<4
+python-dotenv>=1.0
+
+# Automated testing.
+pytest>=8.0

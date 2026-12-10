@@ -2,632 +2,517 @@
 
 ## Project objective
 
-Build a predictive maintenance system that uses machine sensor readings to
-estimate the likelihood of machine failure and to support failure analytics.
-The project is developed in milestones. The current milestone delivers a
-complete ETL pipeline, an exploratory data analysis (EDA) module, and a
-reproducible machine-learning stage. PostgreSQL integration and the final
-`main.py` orchestrator are **not** implemented yet.
+Build a predictive maintenance system that uses machine sensor readings to estimate the likelihood of machine failure and support failure analytics.
+
+The project is developed in milestones:
+
+1. **Sprint 1 — ETL:** Extract, validate, clean, and prepare machine sensor data.
+2. **Sprint 2 — EDA:** Explore sensor distributions, relationships, and failure patterns.
+3. **Sprint 3 — Machine Learning:** Train, evaluate, and select a machine-failure classification model.
+4. **Sprint 4 — PostgreSQL Integration:** Persist sensor readings, model metadata, and predictions in a relational database and perform SQL-based analytics.
+
+The first four milestones have been implemented. The final `main.py` orchestrator and any operational dashboard remain future work.
 
 ## Dataset
 
-**AI4I 2020 Predictive Maintenance Dataset** from the UCI Machine Learning
-Repository:
+**AI4I 2020 Predictive Maintenance Dataset** from the UCI Machine Learning Repository.
 
-<https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset>
+Dataset source: https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset
 
-The raw file is stored unmodified at:
+The dataset contains 10,000 observations representing machine operating conditions and failure outcomes.
 
-```text
-data/raw/ai4i2020.csv
-```
+### Selected features
 
-The raw dataset contains 10,000 records and 14 columns. The ETL pipeline only
-reads this file; it never writes to or modifies it.
+| Feature | Description |
+|---|---|
+| `Type` | Product quality/type category |
+| `Air temperature [K]` | Air temperature in Kelvin |
+| `Process temperature [K]` | Process temperature in Kelvin |
+| `Rotational speed [rpm]` | Rotational speed in revolutions per minute |
+| `Torque [Nm]` | Torque in Newton metres |
+| `Tool wear [min]` | Tool wear in minutes |
+| `Machine failure` | Binary target indicating machine failure |
 
-## Current milestone
+### Target distribution
 
-This milestone covers:
+The target is highly imbalanced:
 
-- A modular ETL pipeline with extraction, validation, cleaning, feature
-  selection, loading, logging, and a plain-text quality report.
-- A separate EDA module that produces twelve high-resolution visualizations.
-- A machine-learning module that validates the processed data, creates a
-  stratified train/test split, trains four classifiers plus a Dummy baseline,
-  compares candidates with stratified cross-validation, evaluates every model
-  on a held-out test set, saves predictions and figures, and persists the
-  selected pipeline with metadata.
-- Explicit class-imbalance reporting and class-imbalance-aware training.
-- Focused automated tests using temporary data.
+- Non-failure: 9,661 observations (96.61%)
+- Failure: 339 observations (3.39%)
 
-Not part of this milestone:
-
-- PostgreSQL, dashboards, or the final `main.py` orchestrator.
-- SMOTE, undersampling, oversampling, or other resampling.
-- Classification-threshold optimization; the documented default is `0.50`.
-- Hyperparameter tuning; candidate configurations are fixed a priori.
+Failure-mode indicator columns are excluded from model features to prevent target leakage. Identifier columns such as `UDI` and `Product ID` are also excluded.
 
 ## Project structure
 
 ```text
 Predictive Maintenance & Failure Analytics System/
-|
+│
 ├── data/
 │   ├── raw/
-│   │   └── ai4i2020.csv                 # original dataset (read-only input)
+│   │   └── ai4i2020.csv
 │   └── processed/
-│       └── machine_data_clean.csv       # ETL output
-|
+│       └── machine_data_clean.csv
+│
 ├── scripts/
-│   ├── etl.py                           # extract, transform, load pipeline
-│   ├── eda.py                           # exploratory data analysis
-│   └── machine_learning.py              # training, evaluation, persistence
-|
-├── tests/
-│   ├── test_etl.py                      # ETL validation/cleaning/output tests
-│   ├── test_eda.py                      # EDA loading/visualization tests
-│   └── test_machine_learning.py         # ML validation/model/artifact tests
-|
-├── visualizations/
-│   ├── eda/                             # generated EDA PNG files
-│   ├── model_evaluation/                # generated ML evaluation PNG files
-│   └── database_analytics/              # reserved for a future milestone
-|
+│   ├── etl.py
+│   ├── eda.py
+│   └── machine_learning.py
+│
+├── database/
+│   ├── __init__.py
+│   ├── connection.py
+│   └── ingestion.py
+│
+├── sql/
+│   ├── schema.sql
+│   └── analytics.sql
+│
+├── models/
+│   ├── best_machine_failure_model.joblib
+│   └── best_machine_failure_model_metadata.json
+│
 ├── outputs/
 │   ├── etl/
-│   │   └── etl_quality_report.txt       # generated ETL quality report
-│   └── ml/                              # generated ML evaluation artifacts
-|
-├── models/                              # selected pipeline and metadata
-├── main.py                              # placeholder, not an orchestrator yet
+│   │   └── etl_quality_report.txt
+│   └── ml/
+│       ├── test_predictions.csv
+│       ├── evaluation_summary.json
+│       ├── model_comparison.csv
+│       └── classification_reports.txt
+│
+├── visualizations/
+│   ├── eda/
+│   ├── model_evaluation/
+│   └── database_analytics/
+│
+├── tests/
+│   ├── test_etl.py
+│   ├── test_eda.py
+│   ├── test_machine_learning.py
+│   └── test_database.py
+│
+├── main.py
 ├── requirements.txt
-├── README.md
+├── .env.example
 ├── .gitignore
-└── .env.example
+└── README.md
 ```
+
+## Technologies
+
+- Python
+- Pandas and NumPy
+- Scikit-learn
+- Matplotlib and Seaborn
+- PostgreSQL
+- Psycopg 3
+- python-dotenv
+- Joblib
+- Pytest
+- Git and GitHub
 
 ## Environment setup
 
-From the project root, create and activate a virtual environment, then install
-the dependencies:
+### 1. Clone the repository
+
+```powershell
+git clone <repository-url>
+cd "Predictive Maintenance & Failure Analytics System"
+```
+
+### 2. Create and activate a virtual environment
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
 ```
 
-On macOS/Linux:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-### Dependencies
-
-The current ETL/EDA/ML milestone requires:
-
-- `pandas`
-- `numpy`
-- `scikit-learn`
-- `matplotlib`
-- `seaborn`
-- `joblib`
-
-PostgreSQL packages are intentionally omitted until the database milestone.
-
-## Commands
-
-Run the ETL pipeline:
+### 3. Install dependencies
 
 ```powershell
-python -m scripts.etl
+python -m pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-Run the EDA module:
+### 4. Configure environment variables
+
+Create a local `.env` file based on `.env.example`.
 
 ```powershell
-python -m scripts.eda
+Copy-Item .env.example .env
 ```
 
-Run the machine-learning module:
+Configure the PostgreSQL connection variables in `.env`:
 
-```powershell
-python -m scripts.machine_learning
+```dotenv
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=predictive_maintenance
+DB_USER=pdm_app
+DB_PASSWORD=your-local-database-password
+
+TEST_DB_NAME=predictive_maintenance_test
+DB_CONNECT_TIMEOUT=10
 ```
 
-Run the automated tests:
+The `.env` file contains local credentials and must not be committed to version control.
 
-```powershell
-python -m unittest discover -s tests -v
-```
+The `.env.example` file contains placeholders and can safely be committed.
 
-All modules resolve default paths relative to the project root, so they work
-when invoked from another working directory as long as the project is on the
-Python path (for example, via `PYTHONPATH`). The recommended usage is from the
-project root.
+## Sprint 1 — ETL pipeline
 
-## ETL architecture
+**Script:** `scripts/etl.py`
 
-`scripts/etl.py` is organised around focused functions and exposes
-`run_etl()` for programmatic use. The legacy `run_pipeline()` function remains
-available as a backward-compatible wrapper, and `transform_data()` remains
-callable for callers that only need a cleaned DataFrame.
+The ETL module performs the extraction, validation, cleaning, and preparation of the original AI4I dataset.
 
-### 1. Extraction
+### Implemented functionality
 
-`extract_data()`:
+- Extract the raw CSV dataset.
+- Validate the expected structure and required columns.
+- Check missing values and data types.
+- Validate numeric measurement ranges.
+- Identify and handle duplicate records.
+- Exclude identifier and failure-mode leakage columns.
+- Select the sensor features and target variable.
+- Preserve the original observation order.
+- Export the cleaned dataset.
+- Generate a data-quality report.
 
-- Resolves the source path with `pathlib`.
-- Checks that the file exists and is readable.
-- Reads the CSV with pandas.
-- Handles missing files, permission errors, empty files, header-only files,
-  malformed CSV data, invalid text encoding, and unreadable files with clear
-  exceptions.
-- Logs the dataset dimensions, column names, and data types.
-- Does not print the full dataset or a large preview.
-
-### 2. Structural and data validation
-
-Validation runs **before** missing rows are dropped, so malformed values are
-not hidden by complete-case filtering. Value checks are null-aware: missing
-values are allowed at validation time and handled explicitly later.
-
-`validate_data()` checks:
-
-- All 14 expected columns exist.
-- Required feature/target columns are not entirely empty.
-- Unexpected extra columns are reported as warnings but do not fail the run.
-- Numeric columns have numeric dtypes and contain only finite values.
-- `Machine failure` contains only `0` and `1`.
-- `Type` contains only `L`, `M`, and `H`.
-- Numeric measurements are within sensible domain bounds:
-
-  | Column | Accepted range |
-  |---|---|
-  | `Air temperature [K]` | 250 to 350 K |
-  | `Process temperature [K]` | 250 to 400 K |
-  | `Rotational speed [rpm]` | 1 to 10,000 rpm |
-  | `Torque [Nm]` | 0 to 200 Nm |
-  | `Tool wear [min]` | 0 to 10,000 min |
-
-Invalid numeric tokens, invalid target values, invalid machine types, infinite
-values, and out-of-range measurements cause a clear failure. Invalid values are
-never silently coerced into valid ones.
-
-### 3. Data cleaning
-
-`clean_data()` performs the documented cleaning strategy and returns both the
-cleaned DataFrame and a `CleaningStats` summary.
-
-- **Missing values:** per-column counts are logged and written to the quality
-  report. Complete-case filtering is applied only to columns required for the
-  model output (`Type`, the five sensor measurements, and `Machine failure`).
-  No imputation or synthetic values are used. Missing values in excluded
-  identifier/failure-mode columns do not remove rows.
-- **Safety threshold:** the pipeline aborts if missing-value removal would
-  drop more than 5% of records.
-- **Minority-class protection:** cleaning aborts if every failure record would
-  be removed, or if missing-value handling would retain less than 80% of the
-  failure class. Final retention below 95% is logged as a warning.
-- **Duplicates:** exact duplicate rows (identical across all raw columns) are
-  removed, keeping the first occurrence. The count is reported.
-- **Raw data:** the original CSV is read-only and remains unchanged.
-
-### 4. Feature selection and leakage prevention
-
-The processed dataset contains exactly these seven columns:
-
-```python
-[
-    "Type",
-    "Air temperature [K]",
-    "Process temperature [K]",
-    "Rotational speed [rpm]",
-    "Torque [Nm]",
-    "Tool wear [min]",
-    "Machine failure",
-]
-```
-
-Excluded columns:
-
-- Identifiers: `UDI`, `Product ID`.
-- Failure-mode indicators: `TWF`, `HDF`, `PWF`, `OSF`, `RNF`.
-
-The failure-mode columns can leak information about `Machine failure` and are
-never included in the model feature set. `Machine failure` is preserved as the
-target. No one-hot encoding, scaling, normalization, or train/test splitting is
-performed in the ETL stage.
-
-### 5. Loading
-
-`load_data()` writes the processed CSV to:
+### Output
 
 ```text
 data/processed/machine_data_clean.csv
-```
-
-The output directory is created when needed. The processed file has 10,000
-records and 7 columns for the current raw dataset.
-
-### 6. ETL quality report
-
-The pipeline writes a readable report to:
-
-```text
 outputs/etl/etl_quality_report.txt
 ```
 
-The report includes:
+The processed dataset contains 10,000 observations and seven selected columns, with no missing values or duplicate records reported by the completed ETL run.
 
-- Raw and processed record counts.
-- Removed records, split by missing-value removal and duplicates.
-- Per-column missing-value counts.
-- Duplicate count.
-- Validation summary.
-- Final feature columns and excluded leakage columns.
-- Raw and processed target distributions.
-- Target class percentages.
-- Minority-to-majority ratio and class-imbalance notes.
-- Observed measurement ranges.
-- Processed data types.
-- Output locations.
-
-## EDA module
-
-`scripts/eda.py` reads the processed dataset and writes visualizations to
-`visualizations/eda/`. It uses Matplotlib with the non-interactive Agg backend
-and Seaborn, so no plots are displayed during pipeline execution. Every figure
-is saved at 200 DPI and closed afterwards.
-
-Run it with:
+### Run
 
 ```powershell
-python -m scripts.eda
+python .\scripts\etl.py
 ```
 
-The module exposes `run_eda()`, which returns the list of generated paths and
-can be called later from `main.py`.
+## Sprint 2 — Exploratory Data Analysis
 
-### Generated visualizations
+**Script:** `scripts/eda.py`
 
-| # | File | Analysis |
-|---|---|---|
-| 1 | `01_failure_class_distribution.png` | Machine failure class counts and percentages |
-| 2 | `02_machine_type_distribution.png` | Machine type distribution (L, M, H) |
-| 3 | `03_air_temperature_distribution.png` | Air temperature distribution with mean and median |
-| 4 | `04_process_temperature_distribution.png` | Process temperature distribution |
-| 5 | `05_rotational_speed_distribution.png` | Rotational speed distribution |
-| 6 | `06_torque_distribution.png` | Torque distribution |
-| 7 | `07_tool_wear_distribution.png` | Tool wear distribution |
-| 8 | `08_air_vs_process_temperature.png` | Air vs process temperature, colored by failure status |
-| 9 | `09_torque_vs_rotational_speed.png` | Torque vs rotational speed, colored by failure status |
-| 10 | `10_tool_wear_vs_failure.png` | Tool wear grouped by failure status |
-| 11 | `11_feature_correlation_heatmap.png` | Pearson correlations for numeric features and target |
-| 12 | `12_numeric_distributions_by_failure.png` | Numeric feature distributions grouped by failure status |
+The EDA module explores the machine sensor measurements and their relationships with machine failure.
 
-The visualizations are exploratory. Correlation and group differences do not
-imply causation.
+### Implemented visualizations
 
-## Machine learning module
+1. Failure class distribution
+2. Machine type distribution
+3. Air temperature distribution
+4. Process temperature distribution
+5. Rotational speed distribution
+6. Torque distribution
+7. Tool wear distribution
+8. Air temperature versus process temperature
+9. Torque versus rotational speed
+10. Tool wear versus machine failure
+11. Feature correlation heatmap
+12. Numeric distributions grouped by failure outcome
 
-`scripts/machine_learning.py` consumes only the ETL output at
-`data/processed/machine_data_clean.csv`. It does not rerun the ETL pipeline
-and never modifies the raw or processed CSV. If the processed dataset is
-missing, the module stops with an explicit instruction to run
-`python -m scripts.etl` first.
+### Output
 
-Run it with:
+```text
+visualizations/eda/
+```
+
+EDA is performed on the processed dataset without applying resampling.
+
+### Run
 
 ```powershell
-python -m scripts.machine_learning
+python .\scripts\eda.py
 ```
 
-The module exposes `run_machine_learning()`, which returns an `MLRunResult`
-containing the selected model, its held-out test metrics, and all generated
-artifact paths. It is ready for later orchestration through `main.py`;
-`main.py` is not changed in this milestone.
+## Sprint 3 — Machine Learning
 
-### Data validation
+**Script:** `scripts/machine_learning.py`
 
-Before splitting, the module checks that:
+The machine-learning module trains and evaluates classification models to predict machine failure.
 
-- The processed CSV exists, is readable, and is non-empty.
-- All six feature columns and the target column are present.
-- Required columns contain no missing values.
-- Numeric features are numeric and finite.
-- `Type` contains only `L`, `M`, and `H`.
-- `Machine failure` contains only `0` and `1`, with both classes present.
-- The processed row index is unique, so stable `record_index` identifiers can
-  be written to prediction outputs.
+### Data preparation
 
-Unexpected columns are reported and ignored. Failure-mode leakage columns
-(`TWF`, `HDF`, `PWF`, `OSF`, `RNF`) are never used as predictors.
+- Stratified train/test split.
+- 80% training data and 20% testing data.
+- Training set: 8,000 observations.
+- Test set: 2,000 observations.
+- Training and evaluation use preprocessing pipelines.
+- The original class imbalance is retained in the split.
 
-### Algorithms
+### Models evaluated
 
-Four classifiers are compared alongside a no-skill baseline:
+- Dummy Classifier baseline
+- Logistic Regression
+- Decision Tree
+- Random Forest
+- Support Vector Machine with RBF kernel
 
-| Key | Algorithm | Numerical preprocessing | Imbalance handling |
-|---|---|---|---|
-| `dummy` | DummyClassifier (`strategy="prior"`) | None | None; no-skill baseline |
-| `logistic_regression` | Logistic Regression | `StandardScaler` | `class_weight="balanced"` |
-| `decision_tree` | Decision Tree | Passthrough (no scaling) | `class_weight="balanced"` |
-| `random_forest` | Random Forest | Passthrough (no scaling) | `class_weight="balanced_subsample"` |
-| `svm` | RBF Support Vector Machine | `StandardScaler` | `class_weight="balanced"` |
+Class weighting is used to address the imbalanced target. Model selection uses stratified five-fold cross-validation, with Average Precision as the primary selection metric.
 
-Selected hyperparameters are fixed a priori and intentionally modest:
+The SVM uses calibrated probabilities.
 
-- Logistic Regression: `max_iter=5000`, LBFGS solver.
-- Decision Tree: `max_depth=6`, `min_samples_split=20`,
-  `min_samples_leaf=10`.
-- Random Forest: 300 trees, `max_features="sqrt"`, `min_samples_leaf=2`.
-- SVM: RBF kernel, `C=1.0`, `gamma="scale"`, with sigmoid probability
-  calibration. Calibration uses `CalibratedClassifierCV` with five internal
-  folds and `ensemble=False`; this replaces the deprecated
-  `SVC(probability=True)` API and provides `predict_proba()` for evaluation.
+### Selected model
 
-### Preprocessing and leakage prevention
+**Random Forest Classifier**
 
-Every model is a scikit-learn `Pipeline` with two steps:
+- Number of estimators: 300
+- Random state: 42
+- Cross-validation Average Precision mean: 0.7399
+- Cross-validation Average Precision standard deviation: 0.0361
+
+### Test-set evaluation
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 0.9825 |
+| Precision | 0.8367 |
+| Recall | 0.6029 |
+| F1-score | 0.7009 |
+| ROC-AUC | 0.9661 |
+| Average Precision | 0.7628 |
+
+The test set contains 68 actual failure observations.
+
+At the selected classification threshold of 0.5, the model correctly identifies 41 failures and misses 27. This demonstrates why accuracy alone is not sufficient for evaluating an imbalanced predictive-maintenance problem.
+
+### Generated artifacts
 
 ```text
-preprocessor -> classifier
+models/
+├── best_machine_failure_model.joblib
+└── best_machine_failure_model_metadata.json
+
+outputs/ml/
+├── test_predictions.csv
+├── evaluation_summary.json
+├── model_comparison.csv
+└── classification_reports.txt
+
+visualizations/model_evaluation/
 ```
 
-The `ColumnTransformer` applies:
+The prediction output retains a zero-based `record_index` that maps each test prediction back to its original processed dataset observation.
 
-- `OneHotEncoder(handle_unknown="ignore")` to `Type`.
-- `StandardScaler` to the five numeric measurements for Logistic Regression
-  and SVM.
-- Passthrough numeric features for Decision Tree and Random Forest, because
-  tree splits do not benefit from standardization.
+### Run
 
-Preprocessing is fitted inside each pipeline. During cross-validation, encoders
-and scalers are fitted only on each training fold. The held-out test set is
-never used to fit preprocessing, tune hyperparameters, or select a model.
+```powershell
+python .\scripts\machine_learning.py
+```
 
-### Train/test split
+## Sprint 4 — PostgreSQL Integration
 
-`train_test_split()` creates a reproducible split with:
+The fourth milestone introduces relational persistence and SQL-based analytics.
 
-- 80% training data and 20% test data.
-- `random_state=42`.
-- Stratification on `Machine failure`.
+PostgreSQL stores the processed sensor readings, dataset import information, model execution metadata, and test-set predictions.
 
-For the current dataset this produces 8,000 training records (7,729
-non-failures and 271 failures) and 2,000 test records (1,932 non-failures and
-68 failures). The test set remains untouched during cross-validation and
-model selection.
+### Database configuration
 
-### Cross-validation and model selection
+**Database:** `predictive_maintenance`
 
-Candidates are compared on the training split with:
+**Application role:** `pdm_app`
 
-- `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)`.
-- **Average precision (PR-AUC)** as the primary scoring metric.
+A separate test database is used for database integration tests:
 
-The Dummy baseline participates in cross-validation to establish a no-skill
-floor but is not eligible to be selected. The candidate with the highest mean
-cross-validation average precision is selected. Ties are resolved by the fixed
-candidate order.
+**Test database:** `predictive_maintenance_test`
 
-Hyperparameter tuning is not performed in this milestone. Candidate
-configurations are fixed, and the test set is not used to adjust them. Future
-tuning should use `GridSearchCV` or `RandomizedSearchCV` on the training split
-only, ideally with nested cross-validation.
-
-After selection is fixed, every candidate is refit on the full training split.
-The module records:
-
-- **Training results:** refit-on-training diagnostics, written to the JSON
-  summary for overfitting inspection.
-- **Cross-validation results:** five-fold training split results, used for
-  model selection.
-- **Held-out test results:** one evaluation per fitted model after selection,
-  written to the comparison CSV and JSON summary. These are not used to
-  choose the model.
-
-### Class imbalance handling
-
-The failure class is only 3.39% of the data. A constant no-failure prediction
-therefore reaches roughly 96.6% accuracy while detecting zero failures.
-Accuracy is reported but is not treated as the primary quality measure.
-
-The selected approach is class weighting:
-
-- `class_weight="balanced"` for Logistic Regression, Decision Tree, and SVM.
-- `class_weight="balanced_subsample"` for Random Forest.
-
-No SMOTE, undersampling, or oversampling is applied. This avoids synthetic
-minority records and keeps the test distribution unchanged. If resampling is
-explored later, it must be placed inside the training pipeline and applied
-within cross-validation folds only.
-
-### Evaluation metrics
-
-Every model is evaluated on the held-out test set with the default
-classification threshold of `0.50`. The module records:
-
-1. Accuracy.
-2. Precision for the failure class.
-3. Recall for the failure class.
-4. F1-score for the failure class.
-5. ROC-AUC.
-6. Average precision (PR-AUC).
-7. Confusion matrix.
-8. Full classification report.
-
-Precision, recall, and F1 refer to class `1` (machine failure). Undefined
-metrics are recorded as `null` with a logged warning instead of being
-fabricated. Threshold optimization is deliberately excluded from this
-milestone; changing the threshold on the test set would compromise the
-held-out evaluation. A future improvement should select a threshold using
-training-only validation folds.
-
-### Generated machine-learning artifacts
-
-| Output | Location | Contents |
-|---|---|---|
-| Model comparison | `outputs/ml/model_comparison.csv` | Accuracy, precision, recall, F1, ROC-AUC, and average precision for every model |
-| Evaluation summary | `outputs/ml/evaluation_summary.json` | Dataset/split metadata, config, CV results, training metrics, test metrics, confusion matrices, selection rationale, artifact paths |
-| Classification reports | `outputs/ml/classification_reports.txt` | Per-model held-out reports for both classes |
-| Test predictions | `outputs/ml/test_predictions.csv` | Stable row index, actual value, predicted value, and failure probability |
-| Selected pipeline | `models/best_machine_failure_model.joblib` | Fitted preprocessing and classifier pipeline |
-| Model metadata | `models/best_machine_failure_model_metadata.json` | Model name/parameters, training date, random state, metrics, features, target, threshold, preprocessing, and runtime versions |
-
-`test_predictions.csv` columns:
+Database connection management is implemented in:
 
 ```text
-record_index,actual_failure,predicted_failure,predicted_probability
+database/connection.py
 ```
 
-`record_index` is the row position in the processed CSV and is suitable as a
-stable key for later relational-database storage. The output contains no
-target-derived failure-mode columns. If a model cannot produce probabilities,
-the probability column is left empty rather than filled with invented values.
+The connection module provides:
 
-### Evaluation visualizations
+- Environment-based configuration.
+- Required variable validation.
+- Connection timeout validation.
+- A database configuration object.
+- Transaction handling with commit and rollback.
+- Connection cleanup.
+- A connection smoke test.
+- Test database configuration validation.
 
-The module writes seven high-resolution PNG files to
-`visualizations/model_evaluation/`:
+### Database schema
 
-| # | File | Analysis |
-|---|---|---|
-| 1 | `01_model_comparison.png` | CV average precision (mean and spread) plus held-out ROC-AUC and average precision |
-| 2 | `02_confusion_matrices.png` | One confusion matrix per model on the held-out test set |
-| 3 | `03_roc_curves.png` | ROC curves and AUC values |
-| 4 | `04_precision_recall_curves.png` | Precision-recall curves and average precision |
-| 5 | `05_precision_recall_f1_comparison.png` | Failure-class precision, recall, and F1 comparison |
-| 6 | `06_tree_feature_importances.png` | Impurity-based importances for Decision Tree and Random Forest |
-| 7 | `07_selected_model_permutation_importance.png` | Test-set permutation importance for the selected model |
+The schema is defined in:
 
-Accuracy is deliberately omitted from the comparison figures because the
-no-failure prevalence makes it easy to overstate performance. Feature
-importances are descriptive and do not imply causation. The figures use the
-non-interactive Agg backend, are saved at 200 DPI, and are closed after
-saving.
-
-### Loading the saved model
-
-The saved artifact is the complete fitted pipeline, including preprocessing:
-
-```python
-import joblib
-
-from scripts.machine_learning import load_data
-
-pipeline = joblib.load("models/best_machine_failure_model.joblib")
-data = load_data()
-features = data.drop(columns=["Machine failure"]).head(5)
-failure_probabilities = pipeline.predict_proba(features)[:, 1]
+```text
+sql/schema.sql
 ```
 
-The metadata file records the expected feature order, target column, and
-classification threshold. The pipeline can therefore be loaded and used
-without importing the training code.
+Four relational tables are implemented.
 
-### Verified execution
-
-The module was executed with `python -m scripts.machine_learning` on the
-current 10,000-record processed dataset. The run completed successfully and
-generated every artifact listed above. Actual metric values are intentionally
-not duplicated in this README; the generated
-`outputs/ml/model_comparison.csv` and `outputs/ml/evaluation_summary.json`
-are the authoritative results for the latest run.
-
-## Class imbalance findings
-
-The current processed dataset has the following target distribution:
-
-| Class | Records | Share |
-|---|---:|---:|
-| No machine failure (`0`) | 9,661 | 96.61% |
-| Machine failure (`1`) | 339 | 3.39% |
-
-- Minority-to-majority ratio: **0.0351**, or about **1 failure record per 28.50
-  non-failure records**.
-- This is a strongly imbalanced binary classification problem.
-- A constant no-failure prediction achieves roughly 96.6% accuracy while
-  detecting no failures, so accuracy is not a sufficient quality measure.
-- The ETL and EDA stages apply no balancing. The machine-learning stage uses
-  class-weighted training (`balanced` / `balanced_subsample`) and emphasizes
-  failure-class precision, recall, F1, ROC-AUC, and average precision.
-- No SMOTE, undersampling, oversampling, or other resampling is applied. The
-  held-out test set is never resampled. Any future resampling must occur inside
-  the training pipeline and within cross-validation folds.
-
-## Output locations
-
-| Output | Location |
+| Table | Purpose |
 |---|---|
-| Processed dataset | `data/processed/machine_data_clean.csv` |
-| ETL quality report | `outputs/etl/etl_quality_report.txt` |
-| EDA visualizations | `visualizations/eda/*.png` |
-| ML model comparison | `outputs/ml/model_comparison.csv` |
-| ML evaluation summary | `outputs/ml/evaluation_summary.json` |
-| ML test predictions | `outputs/ml/test_predictions.csv` |
-| ML classification reports | `outputs/ml/classification_reports.txt` |
-| ML evaluation visualizations | `visualizations/model_evaluation/*.png` |
-| Selected model pipeline | `models/best_machine_failure_model.joblib` |
-| Selected model metadata | `models/best_machine_failure_model_metadata.json` |
+| `dataset_imports` | Tracks imported datasets and their SHA-256 fingerprints. |
+| `machine_readings` | Stores processed machine sensor readings and actual failure labels. |
+| `model_runs` | Stores model information, training metadata, and evaluation metrics. |
+| `failure_predictions` | Stores model predictions and associated failure probabilities. |
 
-Generated reports, outputs, and model artifacts are ignored by git where
-configured in `.gitignore`; EDA and ML plots can be reviewed locally.
+Primary keys, foreign keys, unique constraints, and indexes are used to maintain data integrity and support analytical queries.
 
-## Testing
+The schema does not invent persistent machine identities. The source dataset provides product categories and observations, not unique real-world machine identities.
 
-The test suite uses temporary files and never modifies the raw dataset. It
-covers:
+### Database ingestion
 
-- Missing, empty, and header-only CSV handling.
-- Expected and unexpected columns.
-- Invalid target values, invalid machine types, non-numeric tokens, and
-  out-of-domain measurements.
-- Null-aware validation.
-- Missing-value removal and safety thresholds.
-- Exact duplicate removal.
-- Minority-class preservation.
-- Exact feature/target selection and leakage exclusion.
-- End-to-end ETL output and report generation.
-- Raw-dataset preservation.
-- Processed-data loading and generation of all twelve EDA PNG files.
-- ML missing-file, invalid-value, and single-class validation.
-- Reproducible stratified train/test splitting.
-- Preprocessing leakage prevention and unknown-category handling.
-- Graceful handling of metrics that require unavailable probabilities.
-- End-to-end ML artifacts, model reload, prediction compatibility, and
-  generation of all seven evaluation figures.
+**Script:** `database/ingestion.py`
 
-Run with:
+The ingestion module loads and validates the generated ETL and machine-learning artifacts before persisting them.
+
+It performs the following operations:
+
+1. Load the processed sensor dataset.
+2. Load test predictions.
+3. Load model metadata and evaluation metrics.
+4. Validate required columns and data types.
+5. Validate prediction indices and their correspondence with source observations.
+6. Calculate SHA-256 fingerprints.
+7. Register the dataset import.
+8. Insert machine sensor readings.
+9. Register the selected model run.
+10. Insert the associated test predictions.
+11. Verify inserted record counts.
+
+Database operations are executed within a transaction.
+
+The ingestion process uses conflict handling to support repeatable execution without creating duplicate dataset imports, readings, model runs, or predictions.
+
+### Run database connection check
 
 ```powershell
-python -m unittest discover -s tests -v
+python -m database.connection
 ```
 
-## Limitations and next steps
+### Apply the schema
 
-- The ETL stage does not impute missing values; complete-case filtering is the
-  documented strategy. The current raw dataset has no missing values or exact
-  duplicates, so no records are removed.
-- The domain ranges are deliberately broad sanity checks, not a substitute for
-  engineering review of sensor calibration.
-- Model selection uses fixed, sensible hyperparameter configurations compared
-  by cross-validation average precision. Systematic hyperparameter tuning
-  (training-only `GridSearchCV`/`RandomizedSearchCV`, preferably nested) is a
-  future improvement.
-- The classification threshold is fixed at `0.50`. Threshold optimization
-  should be performed on training-only validation folds in a future milestone,
-  not on the held-out test set.
-- No resampling is used in this milestone. If SMOTE or another sampler is
-  explored later, it must run inside training folds only.
-- The SVM uses sigmoid probability calibration. Probability calibration for the
-  other classifiers has not been separately optimized.
-- Feature importance and permutation importance are descriptive, not causal.
-- The next milestone is PostgreSQL persistence. The prediction CSV has a
-  stable `record_index`, actual/predicted labels, and a failure probability so
-  it can be stored in a relational table.
-- `main.py` remains a placeholder and does not orchestrate the modules yet.
+```powershell
+psql -U pdm_app -h localhost -d predictive_maintenance -f .\sql\schema.sql
+```
+
+### Run ingestion
+
+```powershell
+python -m database.ingestion
+```
+
+### Verified ingestion results
+
+The completed ingestion run produced:
+
+| Database table | Inserted records |
+|---|---:|
+| `dataset_imports` | 1 |
+| `machine_readings` | 10,000 |
+| `model_runs` | 1 |
+| `failure_predictions` | 2,000 |
+
+Total persisted records: **13,002**.
+
+Repeated ingestion was verified to be idempotent: existing records were not duplicated.
+
+### SQL analytics
+
+Analytical queries are defined in:
+
+```text
+sql/analytics.sql
+```
+
+The SQL analysis includes:
+
+- Dataset overview and failure distribution.
+- Prediction coverage.
+- Confusion matrix.
+- Accuracy, precision, and recall calculated from stored predictions.
+- Highest predicted failure-probability observations.
+- Average predicted probability grouped by product type.
+- Registered model-run metadata and evaluation metrics.
+
+The SQL-calculated accuracy, precision, and recall were verified against the Python evaluation results.
+
+### Run SQL analytics
+
+```powershell
+psql -U pdm_app -h localhost -d predictive_maintenance -f .\sql\analytics.sql
+```
+
+### Database tests
+
+Database integration tests are implemented in:
+
+```text
+tests/test_database.py
+```
+
+The tests cover:
+
+- Successful connection to the configured test database.
+- Existence of the required database tables.
+- Expected foreign-key relationships.
+- Initial emptiness of the test database tables.
+
+The database test database must be configured separately and must use a name ending in `_test`.
+
+Run the database tests:
+
+```powershell
+python -m pytest .\tests\test_database.py -v
+```
+
+The four database integration tests have passed.
+
+## Running tests
+
+Run the complete test suite with:
+
+```powershell
+python -m pytest .\tests\ -v
+```
+
+The test suite contains tests for ETL, EDA, machine learning, and database functionality.
+
+## Current limitations and considerations
+
+- The dataset is a benchmark dataset, not a live industrial sensor feed.
+- The database stores observations from the supplied dataset; it does not represent a live machine-monitoring infrastructure.
+- The dataset does not provide persistent real-world machine identities.
+- The model's recall is 60.29% at the evaluated threshold, meaning 27 of the 68 test-set failures were missed.
+- Predicted probabilities should not automatically be interpreted as calibrated real-world failure risks.
+- Product-type probability comparisons are descriptive and do not establish causal relationships.
+- The model has not been validated for operational maintenance decisions.
+- Permutation importance calculated using the held-out test set is exploratory and should not be treated as an untouched final evaluation.
+- `main.py` remains a placeholder; end-to-end orchestration has not yet been implemented.
+- An operational dashboard and live monitoring integration remain future development possibilities.
+
+## Future development
+
+Potential next milestones include:
+
+- End-to-end execution through `main.py`.
+- Deeper database integration tests, including ingestion and transaction rollback.
+- Database analytics visualizations.
+- Model monitoring and prediction tracking.
+- Probability calibration and operational threshold evaluation.
+- A dashboard for exploring sensor readings, model predictions, and failure analytics.
+- Integration with live or simulated machine sensor streams.
+
+## Project status
+
+| Milestone | Status |
+|---|---|
+| Sprint 1 — ETL pipeline | Implemented |
+| Sprint 2 — Exploratory Data Analysis | Implemented |
+| Sprint 3 — Machine Learning | Implemented |
+| Sprint 4 — PostgreSQL Integration | Implemented |
+| End-to-end orchestration | Pending |
+| Dashboard / monitoring | Future development |
+
+---
+
+**Project:** Predictive Maintenance & Failure Analytics System
+**Dataset:** AI4I 2020 Predictive Maintenance Dataset
+**Primary objective:** Machine failure prediction and failure analytics
